@@ -1,0 +1,14 @@
+VPN:
+A VPN encrypts internet traffic and protects privacy.
+
+Phishing:
+A phishing attack tricks users into revealing passwords or sensitive information.
+
+Firewall:
+A firewall monitors and filters incoming and outgoing network traffic.
+
+Malware:
+Malware is malicious software designed to harm systems.
+
+Ransomware:
+Ransomware encrypts files and demands payment for decryption.
