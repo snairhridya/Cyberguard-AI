@@ -217,8 +217,7 @@ Generate ONE cybersecurity multiple-choice question.
 
 Return ONLY valid JSON:
 
-
-    {{
+{{
     "question":"Question here",
     "options":[
         "Option A",
@@ -227,118 +226,74 @@ Return ONLY valid JSON:
         "Option D"
     ],
     "answer":"Exact text of the correct option"
-
 }}
 """
 
-        try:
-
-            response = ollama.chat(
-                model=model_choice,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": quiz_prompt
-                    }
-                ]
-            )
-
-            quiz_text = response["message"]["content"]
-
-            #st.code(quiz_text)
-
-            start = quiz_text.find("{")
-            end = quiz_text.rfind("}") + 1
-
-            try:
-
-                quiz_json = quiz_text[start:end]
-
-                st.session_state.quiz = json.loads(
-                    quiz_json
-                )
-
-            except:
-
-                st.session_state.quiz = {
-                    "question": "What does VPN stand for?",
-                    "options": [
-                        "Virtual Private Network",
-                        "Virtual Public Network",
-                        "Verified Private Node",
-                        "Visual Protocol Network"
-                    ],
-                    "answer": "Virtual Private Network"
-                }
-
-        except Exception as e:
-
-            st.error(
-                f"Quiz generation failed: {e}"
-            )
-
-    
-
-    if "quiz" in st.session_state:
-
-        q = st.session_state.quiz
-
-        answer = st.radio(
-            q["question"],
-            q["options"],
-            index=None
+        response = ollama.chat(
+            model=model_choice,
+            messages=[{"role": "user", "content": quiz_prompt}]
         )
 
-        if st.button("Submit"):
+        quiz_text = response["message"]["content"]
 
-            if answer is None:
+        start = quiz_text.find("{")
+        end = quiz_text.rfind("}") + 1
 
-                st.warning(
-                    "⚠️ Please select an option first."
+        try:
+            quiz_json = quiz_text[start:end]
+            st.session_state.quiz = json.loads(quiz_json)
+
+        except:
+            st.session_state.quiz = {
+                "question": "What does VPN stand for?",
+                "options": [
+                    "Virtual Private Network",
+                    "Virtual Public Network",
+                    "Verified Private Node",
+                    "Visual Protocol Network"
+                ],
+                "answer": "Virtual Private Network"
+            }
+
+    q = st.session_state.quiz
+
+    answer = st.radio(q["question"], q["options"], index=None)
+
+    if st.button("Submit"):
+
+        if answer is None:
+            st.warning("⚠️ Please select an option first.")
+        else:
+
+            correct_answer = q["answer"]
+
+            if correct_answer.startswith("Option"):
+                option_map = {
+                    "Option A": q["options"][0],
+                    "Option B": q["options"][1],
+                    "Option C": q["options"][2],
+                    "Option D": q["options"][3]
+                }
+
+                correct_answer = option_map.get(correct_answer, correct_answer)
+
+            if answer == correct_answer:
+
+                st.success("✅ Correct!")
+                st.session_state.xp += 10
+
+                cursor.execute(
+                    "INSERT INTO scores(score) VALUES(?)",
+                    (st.session_state.xp,)
                 )
+                conn.commit()
 
             else:
+                st.error(f"❌ Correct answer: {correct_answer}")
 
-                correct_answer = q["answer"]
-
-                if correct_answer.startswith("Option"):
-
-                    option_map = {
-                        "Option A": q["options"][0],
-                        "Option B": q["options"][1],
-                        "Option C": q["options"][2],
-                        "Option D": q["options"][3]
-                    }
-
-                    correct_answer = option_map.get(
-                        correct_answer,
-                        correct_answer
-                    )
-
-                if answer == correct_answer:
-
-                    st.success("✅ Correct!")
-
-                    st.session_state.xp += 10
-
-                    cursor.execute(
-                        "INSERT INTO scores(score) VALUES(?)",
-                        (st.session_state.xp,)
-                    )
-
-                    conn.commit()
-
-                else:
-
-                    st.error(
-                        f"❌ Correct answer: {correct_answer}"
-                    )
-
-        if st.button("🔄 Next Question"):
-
-            del st.session_state.quiz
-
-            st.rerun()
+    if st.button("🔄 Next Question"):
+        del st.session_state.quiz
+        st.rerun()
            
 
 # ---------------- PHISHING DETECTOR ----------------
